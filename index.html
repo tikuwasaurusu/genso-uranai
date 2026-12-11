@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>元素占い</title>
+<meta name="claude:search" content="誕生日と今日の日付から「今日の元素」を占うWebアプリ。元素記号が光る実験室風のカードに、擬人化した性格と今日の過ごし方、豆知識、ラッキーカラーとアイテムが表示される。レア・スーパーレア演出、Xへのシェア、カード画像の保存、118元素の周期表図鑑つき。">
+<meta property="og:title" content="元素占い｜今日のあなたは何の元素？">
+<meta property="og:description" content="誕生日から今日の元素を占う。118元素コンプリートを目指そう #元素占い">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;600;800&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 夜の実験室。静かで少し神秘的、結果だけが強く光る
+   IDEA: 周期表の1マスが占い札になる。放電管のように元素記号が発光する
+   PICTURE: 結果カード（巨大な元素記号＋炎色反応のテーマ色）、図鑑は本物の周期表
+   COLOUR and TYPE: 深い紺黒 #070b17 一色の地、元素ごとのテーマ色をアクセントに。Outfit（記号・数字）＋Zen Kaku Gothic New
+   LAYOUT: 1カラム、スマホ優先。入力→カード→シェア→図鑑の順に縦積み */
+:root{color-scheme:dark;--bg:#070b17;--bg2:#0d1427;--line:#1f2a47;--ink:#e9eefb;--mute:#8d9abb;--c:#7fb3ff;--gold:#ffd34d}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:
+ radial-gradient(60vmax 40vmax at 80% -10%,#17235066,transparent 70%),
+ radial-gradient(50vmax 40vmax at 0% 110%,#2a144a55,transparent 70%),
+ linear-gradient(#ffffff06 1px,transparent 1px) 0 0/28px 28px,
+ linear-gradient(90deg,#ffffff06 1px,transparent 1px) 0 0/28px 28px}
+main{position:relative;max-width:560px;margin:0 auto;padding:28px 16px 64px}
+header{text-align:center;margin-bottom:20px}
+.logo{display:inline-grid;place-items:center;width:64px;height:64px;border:1.5px solid #7fb3ff88;border-radius:10px;font:800 30px/1 Outfit,sans-serif;color:#cfe2ff;text-shadow:0 0 12px #7fb3ff;box-shadow:0 0 24px #7fb3ff33 inset;position:relative}
+.logo small{position:absolute;top:4px;left:6px;font:600 10px Outfit;color:var(--mute);text-shadow:none}
+h1{font-size:34px;line-height:1.1;margin:12px 0 6px;font-weight:900;letter-spacing:.04em}
+.lead{color:var(--mute);margin:0;font-size:15px}
+.panel{background:#0d1427cc;border:1px solid var(--line);border-radius:16px;padding:18px;backdrop-filter:blur(6px)}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute);flex:1}
+select{appearance:none;font:600 17px "Zen Kaku Gothic New",sans-serif;color:var(--ink);background:#060a16 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238d9abb' fill='none' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;border:1px solid var(--line);border-radius:10px;height:48px;padding:0 34px 0 14px;width:100%}
+select:focus-visible,button:focus-visible{outline:2px solid #9cc4ff;outline-offset:2px}
+button{font:700 16px "Zen Kaku Gothic New",sans-serif;border:0;border-radius:12px;min-height:48px;padding:0 18px;cursor:pointer;color:var(--ink);background:#18223f;transition:transform .15s,background .2s}
+button:active{transform:scale(.97)}
+.go{width:100%;margin-top:14px;font-size:18px;color:#061024;background:linear-gradient(90deg,#8fd0ff,#b9a3ff);box-shadow:0 0 24px #8fb8ff55}
+.go:disabled{opacity:.6}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0;text-align:center}
+
+/* 結果カード */
+#stage{margin-top:22px;perspective:1200px;min-height:40px}
+.card{--c:#7fb3ff;position:relative;border-radius:20px;padding:22px 20px 18px;overflow:hidden;
+ background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--c) 22%,transparent),transparent 60%),linear-gradient(#0f1830,#080d1b);
+ border:1.5px solid color-mix(in srgb,var(--c) 55%,transparent);box-shadow:0 0 40px color-mix(in srgb,var(--c) 25%,transparent),0 20px 50px #0008}
+.card.flip{animation:flip .8s cubic-bezier(.2,.8,.2,1) both;transform-origin:50% 50%}
+@keyframes flip{from{transform:rotateY(-90deg) scale(.9);opacity:0}60%{opacity:1}to{transform:none}}
+.ctop{display:flex;justify-content:space-between;align-items:center;font:600 15px Outfit,sans-serif;color:var(--mute)}
+.badge{font:800 13px Outfit,sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:99px;border:1px solid currentColor;color:var(--mute)}
+.card.r .badge{color:var(--gold);box-shadow:0 0 12px #ffd34d55}
+.card.s .badge{color:#fff;border:0;background:linear-gradient(90deg,#ff5fa2,#ffcf5c,#5cffc8,#5cb8ff,#c77dff);background-size:200%;animation:rb 3s linear infinite}
+.sym{font:800 clamp(110px,34vw,168px)/1 Outfit,sans-serif;text-align:center;margin:8px 0 4px;color:#fff;
+ text-shadow:0 0 10px var(--c),0 0 32px var(--c),0 0 70px color-mix(in srgb,var(--c) 70%,transparent)}
+.flip .sym{animation:rise 1.1s .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.85);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+.ename{text-align:center;font-size:28px;font-weight:900;line-height:1.2}
+.meta{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin:6px 0 16px}
+.meta b{font:600 15px Outfit,sans-serif;color:var(--ink);margin-left:4px}
+.sec{border-top:1px solid #ffffff14;padding-top:14px}
+.sec h3{margin:0 0 6px;font-size:13px;color:var(--c);font-weight:700}
+.sec p{margin:0 0 8px;font-size:16px}
+.triv{margin:6px 0 14px;padding:12px 14px;border-radius:12px;background:#ffffff08;font-size:14.5px;line-height:1.6}
+.triv b{color:var(--c);font-size:12.5px;display:block}
+.lucky{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lucky div{background:#ffffff08;border-radius:12px;padding:10px 12px;font-size:12.5px;color:var(--mute)}
+.lucky strong{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:16px;margin-top:2px}
+.sw{width:16px;height:16px;border-radius:50%;flex:none;background:var(--c);box-shadow:0 0 10px var(--c)}
+.foot{display:flex;justify-content:space-between;margin-top:14px;font:600 12.5px Outfit,"Zen Kaku Gothic New",sans-serif;color:var(--mute)}
+/* レア演出 */
+.card.r{border-color:#ffd34daa;box-shadow:0 0 50px #ffd34d44,0 20px 50px #0008}
+.card.r::after,.card.s::after{content:"";position:absolute;inset:-50%;pointer-events:none;background:linear-gradient(115deg,transparent 42%,#ffffff22 50%,transparent 58%);animation:shine 3.2s 1s ease-in-out infinite}
+.card.s{border:2px solid transparent;background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--c) 26%,transparent),transparent 60%) padding-box,linear-gradient(#0f1830,#080d1b) padding-box,linear-gradient(120deg,#ff5fa2,#ffcf5c,#5cffc8,#5cb8ff,#c77dff,#ff5fa2) border-box;background-size:auto,auto,300% 300%;animation:rb 4s linear infinite;box-shadow:0 0 60px #c77dff55,0 20px 50px #0008}
+.card.s.flip{animation:flip .8s cubic-bezier(.2,.8,.2,1) both,rb 4s linear infinite}
+@keyframes rb{to{background-position:0 0,0 0,300% 0}}
+.badge{background-position:0 0}
+@keyframes shine{0%{transform:translateX(-60%)}60%,100%{transform:translateX(60%)}}
+.spark{position:absolute;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff,0 0 20px var(--c);pointer-events:none;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:scale(1)}}
+.flash{position:fixed;inset:0;pointer-events:none;z-index:50;animation:fl 1s ease-out forwards}
+@keyframes fl{from{opacity:.9}to{opacity:0}}
+.react{text-align:center;padding:40px 0;color:var(--mute)}
+.flask{width:70px;height:70px;margin:0 auto 10px;border-radius:50%;border:2px solid #8fd0ff;box-shadow:0 0 20px #8fd0ff66 inset,0 0 20px #8fd0ff44;animation:pulse .5s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(1.12);box-shadow:0 0 40px #b9a3ffaa inset,0 0 40px #b9a3ff88}}
+
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.acts a,.acts button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:12px;text-decoration:none;font-weight:700}
+.xbtn{background:#fff;color:#000}
+.acts .wide{grid-column:1/-1}
+
+/* 図鑑 */
+.zk{margin-top:34px}
+.zk h2{font-size:22px;margin:0 0 2px;display:flex;align-items:baseline;justify-content:space-between}
+.zk h2 span{font:600 15px Outfit,sans-serif;color:var(--mute)}
+.bar{height:6px;border-radius:9px;background:#ffffff10;margin:8px 0 6px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#8fd0ff,#b9a3ff)}
+.ptwrap{overflow-x:auto;margin:10px -16px 0;padding:4px 16px 10px}
+.pt{display:grid;grid-template-columns:repeat(18,minmax(24px,1fr));gap:2px;min-width:480px}
+.el{aspect-ratio:1;border-radius:3px;display:grid;place-items:center;font:600 10px/1 Outfit,sans-serif;padding:0;min-height:0;border:1px solid #ffffff0c;background:#ffffff05;color:#ffffff22;position:relative}
+.el.got{color:#fff;background:color-mix(in srgb,var(--c) 30%,#0a1020);border-color:color-mix(in srgb,var(--c) 70%,transparent);text-shadow:0 0 6px var(--c);cursor:pointer}
+.el.got.r{box-shadow:0 0 0 1px #ffd34d}.el.got.s{box-shadow:0 0 0 1px #ff8fe0,0 0 8px #c77dff}
+.el.today::after{content:"";position:absolute;inset:-3px;border:2px solid #fff;border-radius:5px;animation:tw 1.6s infinite}
+.el.gap{background:none;border:1px dashed #ffffff10;color:#ffffff30;font-size:8px}
+.spacer{grid-column:1/-1;height:6px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stats div{background:#ffffff08;border-radius:12px;padding:10px;text-align:center;font-size:12px;color:var(--mute)}
+.stats b{display:block;font:800 22px Outfit,sans-serif;color:var(--ink)}
+
+/* モーダル */
+dialog{border:0;padding:0;background:transparent;color:var(--ink);max-width:min(520px,94vw);width:100%;max-height:92vh}
+dialog::backdrop{background:#02040cdd;backdrop-filter:blur(4px)}
+.mbody{max-height:92vh;overflow:auto;padding:4px}
+.mclose{display:block;margin:12px auto 0;background:#18223f}
+.imgout img{width:100%;border-radius:14px;display:block}
+.imgout p{text-align:center;font-size:13px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#18223f;border:1px solid var(--line);padding:10px 16px;border-radius:99px;font-size:14px;z-index:60;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+footer{margin-top:40px;text-align:center;font-size:12px;color:#5d6888}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="logo" aria-hidden="true"><small>?</small>El</div>
+ <h1>元素占い</h1>
+ <p class="lead">誕生日と今日の日付から、あなたの「今日の元素」を導きます</p>
+</header>
+
+<section class="panel" aria-label="占い入力">
+ <div class="row">
+  <label>誕生月<select id="bm"></select></label>
+  <label>誕生日<select id="bd"></select></label>
+ </div>
+ <button class="go" id="go">今日の元素を占う</button>
+ <p class="note" id="dateNote"></p>
+</section>
+
+<div id="stage" aria-live="polite"></div>
+<div id="actions"></div>
+
+<section class="zk" aria-label="元素図鑑">
+ <h2>元素図鑑 <span id="zkCount">0 / 118</span></h2>
+ <div class="bar"><i id="zkBar" style="width:0"></i></div>
+ <div class="ptwrap"><div class="pt" id="pt"></div></div>
+ <div class="legend"><span><i style="background:#ffffff10"></i>未発見</span><span><i style="border:1px solid #ffd34d"></i>レア</span><span><i style="border:1px solid #ff8fe0;box-shadow:0 0 6px #c77dff"></i>スーパーレア</span><span>取得済みのマスをタップで詳細</span></div>
+ <div class="stats"><div><b id="stDraw">0</b>占った日数</div><div><b id="stR">0</b>レア発見</div><div><b id="stS">0</b>SR発見</div></div>
+</section>
+
+<footer>同じ誕生日・同じ日なら結果は同じ。翌日にはまた別の元素が現れます。</footer>
+</main>
+
+<dialog id="dlg"><div class="mbody" id="dlgBody"></div><button class="mclose" id="dlgClose">閉じる</button></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+// ================= 元素データ =================
+// 番号|記号|名前|原子量|カテゴリ|レアリティ(n/r/s)|豆知識
+const RAW=`1|H|水素|1.008|nm|n|
+2|He|ヘリウム|4.003|ng|r|
+3|Li|リチウム|6.94|am|n|
+4|Be|ベリリウム|9.012|ae|r|エメラルドやアクアマリンの成分のひとつ。軽くて硬く、宇宙望遠鏡の鏡にも使われる
+5|B|ホウ素|10.81|ml|n|炎色反応は緑色。耐熱ガラスや、スライムづくりに使うホウ砂でおなじみ
+6|C|炭素|12.01|nm|n|
+7|N|窒素|14.01|nm|n|
+8|O|酸素|16.00|nm|n|
+9|F|フッ素|19.00|hg|n|
+10|Ne|ネオン|20.18|ng|r|
+11|Na|ナトリウム|22.99|am|n|
+12|Mg|マグネシウム|24.31|ae|n|
+13|Al|アルミニウム|26.98|pt|n|
+14|Si|ケイ素|28.09|ml|n|
+15|P|リン|30.97|nm|n|
+16|S|硫黄|32.07|nm|n|
+17|Cl|塩素|35.45|hg|n|
+18|Ar|アルゴン|39.95|ng|r|空気の約1%を占める。名前はギリシャ語で「怠け者」という意味
+19|K|カリウム|39.10|am|n|
+20|Ca|カルシウム|40.08|ae|n|
+21|Sc|スカンジウム|44.96|tm|r|発見前にメンデレーエフが存在を予言していた元素。スタジアムの照明ランプに使われる
+22|Ti|チタン|47.87|tm|n|
+23|V|バナジウム|50.94|tm|n|ホヤが体内に高濃度でため込むことで知られる。鋼に混ぜると強靭な工具鋼になる
+24|Cr|クロム|52.00|tm|n|ルビーの赤もエメラルドの緑も、色の正体は実はクロム
+25|Mn|マンガン|54.94|tm|n|乾電池の材料としておなじみ。深海底には「マンガン団塊」がごろごろ眠っている
+26|Fe|鉄|55.85|tm|n|
+27|Co|コバルト|58.93|tm|n|青い顔料「コバルトブルー」のもと。ビタミンB12の中心にもいる
+28|Ni|ニッケル|58.69|tm|n|50円玉と100円玉の材料。形状記憶合金にも使われる
+29|Cu|銅|63.55|tm|n|
+30|Zn|亜鉛|65.38|tm|n|
+31|Ga|ガリウム|69.72|pt|r|融点は約30℃。手のひらに乗せると溶けてしまう金属
+32|Ge|ゲルマニウム|72.63|ml|r|メンデレーエフが予言した「エカケイ素」。初期のトランジスタの主役
+33|As|ヒ素|74.92|ml|n|毒として有名だが、半導体（ガリウムヒ素）として現代の通信を支えている
+34|Se|セレン|78.97|nm|n|光が当たると電気を通しやすくなる。コピー機の原理に一役買った
+35|Br|臭素|79.90|hg|n|常温で液体の非金属は臭素だけ。名前の由来は「悪臭」
+36|Kr|クリプトン|83.80|ng|r|名前はギリシャ語で「隠されたもの」。スーパーマンの故郷の星とは別物
+37|Rb|ルビジウム|85.47|am|r|原子時計に使われる。炎色反応は赤紫色
+38|Sr|ストロンチウム|87.62|ae|n|炎色反応は深紅。花火の赤はストロンチウムの仕事
+39|Y|イットリウム|88.91|tm|n|スウェーデンの小さな村イッテルビーが名前の由来。この村から4つの元素名が生まれた
+40|Zr|ジルコニウム|91.22|tm|n|ダイヤモンドの代用品「ジルコニア」やセラミック包丁の材料
+41|Nb|ニオブ|92.91|tm|n|超伝導磁石の材料としてMRIやリニアモーターカーで活躍
+42|Mo|モリブデン|95.95|tm|n|マメ科植物が空気中の窒素を取り込む酵素に欠かせない、植物の隠れたサポーター
+43|Tc|テクネチウム|[98]|tm|s|
+44|Ru|ルテニウム|101.1|tm|r|ハードディスクの記録層に使われた。名前はロシアの古い呼び名ルテニアから
+45|Rh|ロジウム|102.9|tm|r|世界で最も高価な金属のひとつ。車の排ガス浄化触媒で大活躍
+46|Pd|パラジウム|106.4|tm|r|自分の体積の900倍もの水素を吸い込める
+47|Ag|銀|107.9|tm|r|
+48|Cd|カドミウム|112.4|tm|n|ニッカド電池や黄色の顔料に使われてきた。イタイイタイ病の原因物質でもある
+49|In|インジウム|114.8|pt|r|スマホやテレビの透明電極に欠かせない。炎色反応は藍色
+50|Sn|スズ|118.7|pt|n|
+51|Sb|アンチモン|121.8|ml|n|古代エジプトでは硫化アンチモンがアイシャドウとして使われていた
+52|Te|テルル|127.6|ml|r|名前はラテン語の「地球」。体に入ると息がニンニク臭くなる
+53|I|ヨウ素|126.9|hg|n|
+54|Xe|キセノン|131.3|ng|r|
+55|Cs|セシウム|132.9|am|r|「1秒」の長さはセシウム原子の振動をもとに定義されている
+56|Ba|バリウム|137.3|ae|n|胃のレントゲンで飲む白い液体は硫酸バリウム。炎色反応は黄緑色
+57|La|ランタン|138.9|ln|r|高級カメラレンズのガラスやハイブリッド車の電池に使われる
+58|Ce|セリウム|140.1|ln|r|ライターの火打ち石（フリント）の主成分
+59|Pr|プラセオジム|140.9|ln|r|溶接用ゴーグルのガラスに入れて、まぶしい光をカットする
+60|Nd|ネオジム|144.2|ln|r|世界最強クラスの永久磁石「ネオジム磁石」の主役
+61|Pm|プロメチウム|[145]|ln|s|地球上にはほとんど存在しない放射性のランタノイド。名前は火を盗んだ神プロメテウスから
+62|Sm|サマリウム|150.4|ln|r|サマリウムコバルト磁石は熱に強く、エレキギターのピックアップにも使われる
+63|Eu|ユウロピウム|152.0|ln|r|ユーロ紙幣の偽造防止用の蛍光インクに使われている。名前もヨーロッパから
+64|Gd|ガドリニウム|157.3|ln|r|MRIの造影剤として体の中を見やすくしてくれる
+65|Tb|テルビウム|158.9|ln|r|緑色の蛍光体として昔のブラウン管テレビを彩った
+66|Dy|ジスプロシウム|162.5|ln|r|ネオジム磁石に混ぜると熱に強くなる。名前は「近づきがたい」という意味
+67|Ho|ホルミウム|164.9|ln|r|全元素で最大級の磁気モーメントを持つ。名前はストックホルムから
+68|Er|エルビウム|167.3|ln|r|光ファイバーの信号を増幅する。ピンク色のガラスの着色にも使われる
+69|Tm|ツリウム|168.9|ln|r|希土類の中でも特に少ない。ユーロ紙幣の青い蛍光にも使われている
+70|Yb|イッテルビウム|173.0|ln|r|超高精度な光格子時計に使われる。イッテルビー村生まれの元素のひとつ
+71|Lu|ルテチウム|175.0|ln|r|ランタノイドの最後尾。名前はパリの古い呼び名ルテティアから
+72|Hf|ハフニウム|178.5|tm|r|原子炉の制御棒に使われる。ジルコニウムとそっくりで発見が遅れた
+73|Ta|タンタル|180.9|tm|r|スマホの小型コンデンサに欠かせない。人体になじむので人工骨にも
+74|W|タングステン|183.8|tm|n|
+75|Re|レニウム|186.2|tm|r|安定な元素として最後に発見された。ジェットエンジンの超合金に使われる
+76|Os|オスミウム|190.2|tm|r|最も密度が高い元素。昔は万年筆のペン先に使われた
+77|Ir|イリジウム|192.2|tm|r|恐竜絶滅時の地層にイリジウムが濃く含まれていたことが、隕石衝突説の決め手になった
+78|Pt|白金|195.1|tm|r|
+79|Au|金|197.0|tm|r|
+80|Hg|水銀|200.6|tm|n|
+81|Tl|タリウム|204.4|pt|r|名前はギリシャ語の「緑の若枝」。炎色反応が鮮やかな緑色だから
+82|Pb|鉛|207.2|pt|n|
+83|Bi|ビスマス|209.0|pt|n|結晶が虹色の階段状に育つ。胃腸薬にも入っている
+84|Po|ポロニウム|[209]|pt|s|キュリー夫妻が発見し、マリーの祖国ポーランドにちなんで名付けた
+85|At|アスタチン|[210]|hg|s|地球上に常に1グラム未満しか存在しないとされる超希少元素
+86|Rn|ラドン|[222]|ng|r|ラジウム温泉の正体。地下から湧き出る放射性の気体
+87|Fr|フランシウム|[223]|am|s|
+88|Ra|ラジウム|[226]|ae|s|キュリー夫妻が発見。かつては時計の夜光塗料に使われていた
+89|Ac|アクチニウム|[227]|ac|s|暗闇で青白く光る。名前はギリシャ語の「光線」
+90|Th|トリウム|232.0|ac|r|北欧神話の雷神トールが名前の由来。次世代原子炉の燃料候補
+91|Pa|プロトアクチニウム|231.0|ac|s|名前は「アクチニウムの親」。極めて希少で高価
+92|U|ウラン|238.0|ac|r|
+93|Np|ネプツニウム|[237]|ac|s|ウラン（天王星）の次なので、海王星ネプチューンにちなんで命名
+94|Pu|プルトニウム|[244]|ac|s|冥王星プルートにちなむ。探査機ボイジャーの電源にも使われた
+95|Am|アメリシウム|[243]|ac|s|家庭用の煙感知器に使われている人工元素
+96|Cm|キュリウム|[247]|ac|s|キュリー夫妻にちなんで命名。火星探査車の分析装置にも
+97|Bk|バークリウム|[247]|ac|s|発見されたカリフォルニア大学バークレー校から命名
+98|Cf|カリホルニウム|[251]|ac|s|カリフォルニアから命名。強力な中性子源として使われる
+99|Es|アインスタイニウム|[252]|ac|s|水爆実験の灰の中から見つかった。アインシュタインにちなむ
+100|Fm|フェルミウム|[257]|ac|s|これも水爆実験の灰から発見。物理学者フェルミにちなむ
+101|Md|メンデレビウム|[258]|ac|s|周期表の生みの親メンデレーエフにちなむ
+102|No|ノーベリウム|[259]|ac|s|ダイナマイトの発明者でノーベル賞のノーベルにちなむ
+103|Lr|ローレンシウム|[262]|ac|s|加速器サイクロトロンの発明者ローレンスにちなむ
+104|Rf|ラザホージウム|[267]|sh|s|原子核の発見者ラザフォードにちなむ
+105|Db|ドブニウム|[268]|sh|s|研究所のあるロシアの町ドゥブナから命名
+106|Sg|シーボーギウム|[269]|sh|s|本人が存命中に元素名になった初めての人物、シーボーグにちなむ
+107|Bh|ボーリウム|[270]|sh|s|原子模型で知られる物理学者ボーアにちなむ
+108|Hs|ハッシウム|[269]|sh|s|ドイツのヘッセン州（ラテン名ハッシア）から命名
+109|Mt|マイトネリウム|[278]|sh|s|核分裂の発見に貢献したリーゼ・マイトナーにちなむ
+110|Ds|ダームスタチウム|[281]|sh|s|研究所のあるドイツのダルムシュタット市から命名
+111|Rg|レントゲニウム|[282]|sh|s|X線を発見したレントゲンにちなむ
+112|Cn|コペルニシウム|[285]|sh|s|地動説のコペルニクスにちなむ
+113|Nh|ニホニウム|[286]|sh|s|
+114|Fl|フレロビウム|[289]|sh|s|ロシアの物理学者フリョロフにちなむ
+115|Mc|モスコビウム|[290]|sh|s|モスクワ州から命名
+116|Lv|リバモリウム|[293]|sh|s|アメリカのローレンス・リバモア国立研究所から命名
+117|Ts|テネシン|[294]|sh|s|アメリカのテネシー州から命名。ハロゲンの仲間に入るはずの元素
+118|Og|オガネソン|[294]|sh|s|`;
+
+const CAT={
+ am:{label:"アルカリ金属",color:"#ffb347",cname:"オレンジ",items:["炭酸水","スポーツドリンク","バナナ","乾電池","線香花火"],
+  p:["{n}は水に触れると勢いよく反応する、エネルギーあふれる行動派。電子をひとつ手放すのが得意で、人に何かを与えることで輝くタイプ","ナイフで切れるほどやわらかい{n}は、見た目より繊細な情熱家。空気に触れるだけで反応してしまうほど感受性が豊か"],
+  a:["今日は思い立ったらすぐ動くのが吉。ただし反応が激しすぎると周りを驚かせるので、ひと呼吸おいてから飛び込もう","今日は持っているものを誰かに分けると運気アップ。油断すると湿気（＝ストレス）にやられるので保管は大切に"]},
+ ae:{label:"アルカリ土類金属",color:"#ff7b54",cname:"朱色",items:["牛乳","チョーク","豆腐","ヨーグルト","手持ち花火"],
+  p:["{n}は電子を2つ差し出すおおらかな世話焼き。アルカリ金属ほど暴れないけれど、芯には熱いものを秘めた安定感のある性格","炎に入れると色づく{n}は、場を明るくするムードメーカー。目立たないところで世界の骨組みを支えている"],
+  a:["今日は周りを支える役回りが吉。縁の下の力持ちに徹すると、思わぬところで感謝されそう","今日は2つのことを同時に進めるとうまくいく日。欲張りすぎず、バランスを大切に"]},
+ tm:{label:"遷移金属",color:"#7fb3ff",cname:"メタリックブルー",items:["ステンレスボトル","メガネ","合鍵","腕時計","マグカップ","アクセサリー"],
+  p:["{n}はいくつもの顔（酸化数）を使い分ける器用な人。相手によって色を変える柔軟さと、金属らしい芯の強さを兼ね備えている","触媒として働くことも多い{n}は、自分は変わらずに周りを変えていく影の立役者。頼られると力を発揮するタイプ"],
+  a:["今日はいつもと違う自分を試すと吉。服や髪型、通る道を少し変えると新しい化学反応が起きるかも","今日は誰かの背中をそっと押す日。あなたのひと言が、周りの反応を一気に進める触媒になる"]},
+ pt:{label:"典型金属",color:"#b8c4d6",cname:"銀灰色",items:["アルミホイル","ブリキのおもちゃ","缶ジュース","はんだごて"],
+  p:["{n}はやわらかくて加工しやすい、親しみやすいタイプ。派手さはないけれど、合金になると思わぬ才能を発揮する","融点が低めの{n}は、熱い場面にすぐ溶け込める適応力の持ち主。人と混ざり合うことで真価を発揮する"],
+  a:["今日は誰かと組むと運気上昇。ひとりで抱え込まず、得意な人と協力して合金のような強さを手に入れよう","今日は柔軟さが武器になる日。予定が変わっても形を変えて対応すれば、むしろチャンスに変わる"]},
+ ml:{label:"半金属",color:"#7ee0c3",cname:"ミントグリーン",items:["スマートフォン","電卓","イヤホン","USBメモリ"],
+  p:["{n}は金属と非金属のあいだに立つバランサー。どちらの気持ちもわかるから、橋渡し役として頼りにされる","条件次第で電気を通したり通さなかったりする{n}は、オンとオフの切り替え上手。気分屋に見えて実は計算高い"],
+  a:["今日は意見の違う人たちの間に立つと吉。あなたの中立なひと言が場をまとめるカギになる","今日はオンとオフのメリハリを意識して。集中するときは集中、休むときはしっかり休むのが正解"]},
+ nm:{label:"非金属",color:"#8fe388",cname:"若草色",items:["ミネラルウォーター","鉛筆","ゆで卵","観葉植物"],
+  p:["{n}は生き物の体をつくる大切な材料。目立たないけれど、いないと困る縁の下の存在","いろいろな相手と結びつける{n}は、つながりを大切にする社交家。組み合わせ次第でまったく違う顔を見せる"],
+  a:["今日は人とのつながりを意識すると吉。久しぶりの友達に連絡すると、いい結合が生まれそう","今日は基本に立ち返る日。食事・睡眠・呼吸を整えるだけで、運気がぐっと安定する"]},
+ hg:{label:"ハロゲン",color:"#d4ff6b",cname:"レモンイエロー",items:["うがい薬","海藻サラダ","除菌シート","レモン"],
+  p:["{n}は電子をあとひとつ欲しがる、ちょっぴり貪欲なハンター。でも手に入れたら塩（えん）になって落ち着く、根はまじめな性格","反応性が高く、どんな相手にも積極的に関わっていく{n}。悪いものはきっぱり断ち切る潔さもある"],
+  a:["今日は欲しいものを素直に取りにいく日。遠慮しすぎず、あとひとつの電子＝チャンスをつかもう","今日は身の回りの「いらないもの」を手放すと吉。スッキリした分、いい縁が入ってくる"]},
+ ng:{label:"希ガス",color:"#ff6bd6",cname:"ネオンピンク",items:["風船","ネオンサイン","炭酸の泡","夜景"],
+  p:["{n}は誰とも反応しない、マイペースな自由人。いちばん外側の電子がきっちり埋まっていて、もう満たされている","放電すると美しく光る{n}は、普段は物静かでも、エネルギーを受けると誰よりも輝くタイプ"],
+  a:["今日は無理に人に合わせなくてOK。自分のペースを守ることで、静かに運気が満ちていく","今日は面倒ごとから一歩引いて、自分の時間を大切に。夜になるほど輝きが増しそう"]},
+ ln:{label:"ランタノイド",color:"#c39bff",cname:"ラベンダー",items:["強力マグネット","蛍光ペン","カメラ","ブラックライト"],
+  p:["{n}は「レアアース」の一員。似たもの同士の兄弟が多いけれど、よく見るとそれぞれ光る個性を持っている","磁石や蛍光体で活躍する{n}は、少量で大きな仕事をする実力派。控えめなのに実はすごい"],
+  a:["今日は「ちょっとだけ足す」がキーワード。いつもの習慣にひと工夫加えると、結果が大きく変わる","今日は自分の小さな個性を大事にして。人と似ているようで違う部分に、あなたの価値がある"]},
+ ac:{label:"アクチノイド",color:"#7dff9b",cname:"ウランガラスの緑",items:["懐中電灯","砂時計","古い本","ブラックライト"],
+  p:["{n}は内に膨大なエネルギーを秘めた、重量級の実力者。ゆっくりと、でも確実に変化し続けている","放射性の{n}は、じっとしていられない変化の人。時間とともに別の元素へ生まれ変わっていく"],
+  a:["今日は秘めた力を小出しにするのが吉。一気に出すと周りを驚かせるので、少しずつ発揮していこう","今日は変化を恐れない日。昨日の自分から少しだけ生まれ変わるつもりで動いてみて"]},
+ sh:{label:"超重元素",color:"#ff7af0",cname:"虹色",items:["ストップウォッチ","限定品","くじ引き","はじめて行くお店"],
+  p:["{n}は人の手でほんの数個だけ生み出された超重元素。存在そのものが奇跡のような、唯一無二の人","一瞬で崩壊してしまう{n}は、刹那を全力で生きるタイプ。そのわずかな時間に、名前を残すほどの存在感を放つ"],
+  a:["今日は一瞬のチャンスを逃さないで。迷ったら即決、ひらめきに従うのが大吉","今日のあなたは超レア。いつもならやらないことに挑戦すると、記録に残る一日になる"]}
+};
+
+// 炎色反応・化合物の色によるテーマ色の上書き [色, 色名]
+const COLOR={B:["#6bff8f","緑"],Rb:["#d15cff","赤紫"],Sr:["#ff2d4a","深紅"],Ba:["#b6ff4a","黄緑"],Cs:["#8a7dff","青紫"],Cr:["#2fd18a","エメラルドグリーン"],Co:["#4d7bff","コバルトブルー"],Ni:["#8fd88a","若竹色"],Mn:["#ff9ecb","薄紅色"],Br:["#e0704f","赤褐色"],Se:["#ff5a4a","赤"],Nd:["#b388ff","紫"],Pr:["#a8f06b","黄緑"],Er:["#ff8fc8","ピンク"],Eu:["#ff5a7a","赤"],Tb:["#6bff9e","緑"],Bi:["#ff9de2","虹色"],Kr:["#dfe9ff","白"],Ar:["#b48cff","藤色"],Rn:["#ff4d6d","赤"],Ac:["#9ad8ff","青白"],Ra:["#7fffd4","青緑"],Os:["#8fb3d9","青みの銀"],Ir:["#c7b3ff","虹色"],In:["#5b6bff","藍色"],Tl:["#8aff6b","緑"],Cd:["#ffd84a","黄色"],V:["#9b7bff","紫"],Cu:["#3dffc8","青緑"]};
+
+// 有名元素は個別に手書き [性格, 今日の過ごし方, 豆知識, ラッキーカラー, 色, ラッキーアイテム]
+const HW={
+H:["宇宙でいちばん最初に生まれ、いちばん数が多い元素。シンプルで軽やか、誰とでもすぐ仲良くなれる永遠の主人公","今日は何事も「はじめの一歩」が大吉。身軽さを武器に新しいことを始めよう。ただし熱くなりすぎると爆発するのでほどほどに","太陽は毎秒およそ6億トンの水素をヘリウムに変えて輝いている","水色","#8ad7ff","ミネラルウォーター"],
+He:["誰とも反応しない自由人。軽やかで、重いしがらみからいつもふわりと距離を取っている","今日はふわりと浮いて、面倒ごとから距離を取るのが吉。声が高くなるような楽しいこともありそう","太陽の光の分析から見つかった元素で、名前はギリシャ語の太陽「ヘリオス」から","淡いピンク","#ffb8e6","風船"],
+Li:["いちばん軽い金属で、水に浮くほど身軽。小さな体にたくさんのエネルギーを蓄えられるパワフルな頑張り屋","今日はエネルギーをためる日。スマホと一緒に自分もしっかり充電して、明日に備えよう","スマホや電気自動車のリチウムイオン電池の主役。炎色反応は鮮やかな紅色","紅色","#ff3b5c","モバイルバッテリー"],
+C:["4本の手で誰とでも手をつなげる、生命の中心人物。黒鉛にもダイヤモンドにもなれる、無限の可能性の持ち主","今日はつながりの数が運気を決める日。いろいろな人と手を組むほど可能性が広がる。圧力をかけられても、それはダイヤになるチャンス","鉛筆の芯（黒鉛）とダイヤモンドは、どちらも炭素だけでできている","ダイヤモンドの白","#dff6ff","鉛筆"],
+N:["空気の約8割を占める、穏やかで控えめな存在。でも結びつきはとても強く、一度決めたら簡単には離れない義理堅い性格","今日は落ち着いて周りの空気になじむのが吉。そのぶん身近な人との絆が深まる一日に","スナック菓子の袋がパンパンなのは、中身を守るために窒素が詰められているから","空色","#9ec9ff","ポテトチップス"],
+O:["誰とでも反応したがる情熱家で、生き物みんなに必要とされる人気者。ただし火がつくと止まらない一面も","今日は深呼吸から始めよう。新鮮な空気を取り込むほど頭が冴えて、いいアイデアが燃え上がる","液体酸素は淡い青色で、磁石にくっつく性質がある","淡い青","#7fc8ff","観葉植物"],
+F:["全元素でいちばん電子を欲しがる、最強の負けず嫌い。どんな相手からも奪いに行く攻撃力の持ち主","今日は強気でいって大丈夫。ただし勢い余って周りを傷つけないよう、言葉はフライパンのコーティングのようになめらかに","フライパンのフッ素樹脂加工も、歯みがき粉のフッ素も、この元素の仲間","淡い黄緑","#e3ff8a","歯みがき粉"],
+Ne:["電気を流されると赤く光る、ステージ映えするスター。普段は誰とも群れないクールなタイプ","今日は夜が勝負。街に出てネオンの光を浴びると、あなたの魅力も輝き出す","ネオンサインの赤橙色がネオン本来の光。ほかの色は別のガスや蛍光体によるもの","赤橙色","#ff5a3c","ネオンサイン"],
+Na:["水と激しく反応する情熱家。単体では落ち着かないけれど、塩素と組むと食塩になる協調性も持っている","今日は刺激的な出会いや新しい挑戦に飛び込む日。ただし勢い余って暴走しないよう、水分補給を忘れずに","炎に入れると鮮やかな黄色に光る（炎色反応）。街灯のオレンジ色はナトリウムの光","黄色","#ffd23f","塩むすび"],
+Mg:["燃えると目がくらむほど白く輝く、内に強い光を秘めたタイプ。普段は軽くて控えめだけど、いざという時の爆発力は抜群","今日は「ここぞ」の場面で本気を出す日。準備をしておけば、フラッシュのようにまばゆい活躍ができる","昔のカメラのフラッシュはマグネシウムを燃やした光。豆腐を固める「にがり」の主成分でもある","まばゆい白","#eef4ff","豆腐"],
+Al:["軽くて錆びにくく、加工もしやすい万能選手。表面に薄い膜をまとって自分を守るしっかり者","今日は自分を守る「膜」を意識して。無理なお願いはやんわり断るのが吉。軽いフットワークで動けばいいことがある","1円玉は純アルミ製。かつては金より高価で、ナポレオン3世は特別な客にだけアルミの食器を使ったという","銀色","#c9d6e8","1円玉"],
+Si:["地殻で2番目に多い、地に足のついた現実派。砂や岩として静かに存在しながら、今では世界中のコンピューターの頭脳を担っている","今日は情報整理の日。頭の中をコンピューターのように整理すると、迷いが消えていく","砂浜の砂の多くは二酸化ケイ素。それを精製した結晶がスマホのチップになる","メタリックブルー","#9fb4ff","スマートフォン"],
+P:["マッチの先で燃え上がる、ひらめきの人。DNAやエネルギー物質ATPの中にもいる、生命の情熱を支える存在","今日はひらめきをすぐメモする日。小さな火花が大きな炎になる予感","錬金術師が尿を煮詰めていて発見した。暗闇で光ることから、名前は「光を運ぶもの」","青白い光","#b8ffcf","マッチ"],
+S:["火山のそばに黄色く積もる、刺激的な個性派。クセは強いけれど、ゴムを丈夫にするなど縁の下の仕事も得意","今日は湯船でゆっくり温まるのが吉。少しクセのある人との出会いが、意外な良縁につながる","温泉の「硫黄のにおい」は硫化水素によるもの。硫黄そのものはほぼ無臭","硫黄の黄色","#ffe14a","入浴剤"],
+Cl:["強い殺菌力で悪いものを退ける、正義感の強いタイプ。ナトリウムと組めば食塩という名コンビに","今日はけじめをつけるのが吉。もやもやしていることに、はっきり決着をつけよう","プールのにおいは塩素そのものではなく、塩素と汗などが反応してできた物質のにおい","黄緑","#c8ff6b","ゴーグル"],
+K:["ナトリウムよりさらに反応が激しい情熱の塊。でも野菜や果物にたっぷり含まれ、体のバランスを整えてくれる優しい一面も","今日は疲れやむくみをリセットする日。バナナや野菜でカリウムをチャージすれば運気も整う","炎色反応は淡い紫色。元素記号Kはドイツ語の「カリウム」から","薄紫","#c79bff","バナナ"],
+Ca:["骨や歯をつくる、頼れる体の大黒柱。貝殻や大理石にもなる、堅実で長持ちする性格","今日は土台固めの日。基礎をコツコツ積み上げることが、未来のあなたを支える骨になる","炎色反応は橙赤色。チョークも卵の殻も大理石も、主成分は炭酸カルシウム","橙赤色","#ff7a3d","牛乳"],
+Ti:["軽くて強く、錆びにも負けないタフな人。人の体にもなじむ優しさがあり、人工骨やメガネにも選ばれる","今日は打たれ強さが武器になる日。少しくらいの逆風はものともせず、自分の道を進もう","白い絵の具や日焼け止めの白は二酸化チタン。光を受けて汚れを分解する光触媒にもなる","チタンブルー","#6fa8ff","メガネ"],
+Fe:["地球の中心にどっしり構える、頼れる親分肌。血液に乗って全身に酸素を届ける、面倒見のいい働き者","今日は粘り強さがカギ。ただし放っておくと錆びるので、こまめなメンテナンス（休憩）を忘れずに","地球の重さの約3分の1は鉄。血が赤いのも、ヘモグロビンの中の鉄のおかげ","赤錆色","#ff6a4d","ほうれん草"],
+Cu:["電気も熱もよく通す、気配り上手なコミュニケーター。時間が経つと緑青をまとって味わい深くなる大器晩成型","今日は人と人をつなぐ役が吉。あなたを通じて、情報も気持ちもスムーズに流れていく","10円玉の主成分は銅。自由の女神像が緑色なのは銅の錆（緑青）のせい","青緑","#3dffc8","10円玉"],
+Zn:["鉄を錆から守るために自分が先に身を削る、献身的なガーディアン","今日は誰かを守る行動が、めぐりめぐって自分の運気を上げる。牡蠣を食べて亜鉛補給も◎","トタン屋根は鉄に亜鉛をめっきしたもの。亜鉛は味覚を保つのにも欠かせない","青白","#a9d4ff","牡蠣"],
+Ag:["あらゆる金属の中でいちばん電気と熱を通す、感度の高い繊細さん。光をよく反射して、周りの輝きも映し出す","今日は鏡のように相手の気持ちを映してあげると吉。ただし嫌なこと（硫黄）に触れると黒ずむので要注意","銀食器が黒くなるのは空気中の硫黄分と反応するから。鏡の裏にも銀が使われてきた","シルバー","#e6edf7","手鏡"],
+Sn:["やわらかく、ほかの金属とすぐ打ち解ける社交家。銅と組んで青銅になり、人類の時代をひとつ動かした","今日は誰かとタッグを組むと歴史が動く日。寒さには弱いので体を冷やさないように","スズは低温でぼろぼろに崩れる「スズペスト」を起こす。曲げると「スズ鳴き」という音がする","銀白色","#d5dde8","ブリキのおもちゃ"],
+I:["温めると固体から一気に紫の気体になる、ドラマチックなタイプ。海藻の中に静かに潜む、海の恵みの人","今日はごはん（でんぷん）と仲良くすると吉。紫色のものを身につけるとさらに運気アップ","ヨウ素でんぷん反応で青紫色に。日本はヨウ素の生産量で世界トップクラス","紫","#b066ff","昆布"],
+Xe:["希ガスなのに、条件がそろえば化合物をつくる意外性の人。強い光を放つ、静かなるカリスマ","今日は「ありえない」を覆す日。普段組まない相手と組むと、思いがけない成果が生まれる","車のヘッドライトや映画館の映写機の強い光はキセノンランプ。名前は「なじみのないもの」","青白い光","#8fb8ff","懐中電灯"],
+W:["全金属でいちばん融点が高い、決して溶けない不屈の人。どんなに熱い場面でも光り続ける","今日はプレッシャーの中でこそ力を発揮できる日。熱くなればなるほど、あなたの輝きは増していく","融点は約3400℃。白熱電球のフィラメントとして長く世界を照らしてきた","電球色","#ffcf7a","電球"],
+Pt:["錆びず、酸にもほとんど溶けない気品あふれる人。触媒としてさりげなく周りの変化を助ける","今日は品よく落ち着いて振る舞うのが吉。あなたが動かなくても、周りが自然とうまく回り出す","車の排ガス浄化装置で有害物質を分解している。かつての1キログラムの基準（国際キログラム原器）も白金イリジウム製","プラチナ","#e8ecf5","指輪"],
+Au:["錆びずに輝き続ける、永遠の輝きの持ち主。何千年経っても色あせない、自分の価値を知っている人","錆びずに輝き続けるあなたは、今日は自分の価値を信じて堂々と。ただし柔らかい金属なので、無理な圧力には弱い一日","1グラムの金は、叩くと約1平方メートルまで薄く広がる","金色","#ffd34d","金平糖"],
+Hg:["金属なのに常温で液体という、型にはまらない自由人。いろいろな金属を溶かし込んで仲良くなる包容力もある","今日は形にとらわれず、流れに身を任せるのが吉。ただし扱いには注意、毒舌にならないように","常温で液体の金属は水銀だけ。昔は体温計や蛍光灯に使われていた","鏡面の銀","#cfe0f0","体温計"],
+Pb:["重くてやわらかく、どっしり構えた守りの人。放射線をさえぎる盾として、人を守る仕事を任される","今日はじっくり腰を据える日。焦って動くより、ひとつの場所でどっしり構えるほうがうまくいく","釣りのおもりやレントゲン室の防護に使われる。古代ローマでは水道管にも使われていた","鉛色","#9aa5b8","釣りのおもり"],
+U:["とてつもないエネルギーを秘めた、天然の最重量級。ゆっくりと時間をかけて別の元素へ変わっていく","今日はあなたの中に眠るパワーを意識して。小さな行動の連鎖が、大きなエネルギーを生む","ウランを少し混ぜたウランガラスは、ブラックライトを当てると美しい緑色に光る","ウランガラスの緑","#7dff6b","ブラックライト"],
+Tc:["周期表の空席を初めて人工で埋めた、パイオニア精神の持ち主。地球上には天然でほとんど存在しない幻の人","今日は誰もやっていないことに手を出す日。前例がないなら、あなたが最初になればいい","人工的につくられた最初の元素で、名前はギリシャ語の「人工」から。病院の画像診断で毎日使われている","幻の水色","#9ee7ff","新しいノート"],
+Fr:["アルカリ金属でいちばん反応しやすく、いちばん儚い。地球上に常にわずかしか存在しない幻の存在","今日はスピード勝負。チャンスの寿命は短いので、思い立ったら22分以内に行動しよう","最も長生きな同位体でも半減期は約22分。フランスにちなんで名付けられた","マゼンタ","#ff4dd2","ストップウォッチ"],
+Nh:["日本で初めて見つかった、アジア初の新元素。何年もかけて、たった3個の原子を確認した努力の結晶","今日は粘り強さがすべて。結果がすぐ出なくても、続ければいつか名前が残る成果になる","理化学研究所が約9年かけて合成を確認。名前は「日本（ニホン）」から","日の丸の赤","#ff3d5a","お守り"],
+Og:["周期表の最後のマス、最も重い元素。存在そのものがほとんど謎に包まれた、ミステリアスな人","今日は「終わり」を「始まり」に変える日。ひとつ区切りをつけると、まったく新しい世界が開けそう","これまでに確認された原子はわずか数個。希ガスの仲間なのに、常温では固体かもしれないと予想されている","虹色","#ff6bf0","日記帳"]
+};
+
+const RAR={n:{key:"normal",label:"NORMAL",jp:"ノーマル"},r:{key:"rare",label:"RARE",jp:"レア"},s:{key:"super",label:"SUPER RARE",jp:"スーパーレア"}};
+
+const ELEMENTS=RAW.trim().split("\n").map(line=>{
+ const [num,symbol,name,mass,cat,rar,triv]=line.split("|");
+ const c=CAT[cat],n=+num,h=HW[symbol],col=COLOR[symbol];
+ return {symbol,name,number:n,mass,category:c.label,cat,rarity:RAR[rar].key,r:rar,
+  personality:h?h[0]:c.p[n%2].replace("{n}",name),
+  advice:h?h[1]:c.a[(n>>1)%2],
+  trivia:h?h[2]:triv,
+  luckyColor:h?h[3]:col?col[1]:c.cname,
+  color:h?h[4]:col?col[0]:c.color,
+  luckyItem:h?h[5]:c.items[n%c.items.length]};
+});
+const BY_R={n:[],r:[],s:[]};ELEMENTS.forEach(e=>BY_R[e.r].push(e));
+
+// ================= 占いロジック =================
+const TIER=[["n",0.80],["r",0.17],["s",0.03]]; // スーパーレアは3%
+function fnv(str){let h=2166136261;for(const ch of str){h^=ch.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const pad=n=>String(n).padStart(2,"0");
+function todayKey(){const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
+function draw(bm,bd,day){
+ const rnd=mulberry(fnv(`gensou:${pad(bm)}${pad(bd)}:${day}`));
+ rnd();rnd();
+ let x=rnd(),tier="n",acc=0;
+ for(const [t,p] of TIER){acc+=p;if(x<acc){tier=t;break}}
+ const list=BY_R[tier];
+ return list[Math.floor(rnd()*list.length)];
+}
+
+// ================= 保存 =================
+const LS={get(k,d){try{const v=localStorage.getItem("genso."+k);return v?JSON.parse(v):d}catch(e){return d}},
+ set(k,v){try{localStorage.setItem("genso."+k,JSON.stringify(v))}catch(e){}}};
+let dex=LS.get("dex",{}); // {番号: 初取得日}
+let days=LS.get("days",{}); // {日付: 番号}
+
+// ================= UI =================
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const bm=$("bm"),bd=$("bd");
+bm.innerHTML='<option value="">--</option>'+Array.from({length:12},(_,i)=>`<option value="${i+1}">${i+1}月</option>`).join("");
+function fillDays(){const m=+bm.value||1,max=[31,29,31,30,31,30,31,31,30,31,30,31][m-1],cur=bd.value;
+ bd.innerHTML='<option value="">--</option>'+Array.from({length:max},(_,i)=>`<option value="${i+1}">${i+1}日</option>`).join("");
+ if(cur&&+cur<=max)bd.value=cur}
+bm.addEventListener("change",fillDays);fillDays();
+const saved=LS.get("birth",null);
+if(saved){bm.value=saved.m;fillDays();bd.value=saved.d}
+const dk=todayKey();
+$("dateNote").textContent=`今日は ${dk.replace(/-/g,".")}　誕生日は次回から自動入力されます`;
+
+function cardHTML(e,dateStr,anim){
+ const cls=e.r==="s"?"s":e.r==="r"?"r":"";
+ const sparks=e.r==="n"?"":Array.from({length:e.r==="s"?10:5},(_,i)=>`<i class="spark" style="left:${(i*37+11)%92+3}%;top:${(i*53+7)%86+4}%;animation-delay:${(i*0.37).toFixed(2)}s"></i>`).join("");
+ return `<article class="card ${cls} ${anim?"flip":""}" style="--c:${e.color}">
+ ${sparks}
+ <div class="ctop"><span>No.${e.number}</span><span class="badge">${RAR[e.r].label}</span></div>
+ <div class="sym">${esc(e.symbol)}</div>
+ <div class="ename">${esc(e.name)}</div>
+ <div class="meta"><span>原子番号<b>${e.number}</b></span><span>原子量<b>${esc(e.mass)}</b></span><span>${esc(e.category)}</span></div>
+ <div class="sec"><h3>今日のあなた</h3><p>${esc(e.personality)}。</p><p>${esc(e.advice)}。</p></div>
+ <div class="triv"><b>元素の豆知識</b>${esc(e.trivia)}</div>
+ <div class="lucky"><div>ラッキーカラー<strong><span class="sw"></span>${esc(e.luckyColor)}</strong></div><div>ラッキーアイテム<strong>${esc(e.luckyItem)}</strong></div></div>
+ <div class="foot"><span>#元素占い</span><span>${esc(dateStr)}</span></div>
+ </article>`;
+}
+
+let current=null;
+function shareText(e){
+ const first=e.advice.split("。")[0];
+ const tag=e.r==="n"?"":`【${RAR[e.r].jp}！】`;
+ let t=`今日の私の元素は「${e.symbol} ${e.name}」でした${tag}\n${first.length>64?first.slice(0,63)+"…":first}。\n#元素占い`;
+ return t;
+}
+function pageURL(){return location.href.split("#")[0].split("?")[0]}
+function renderActions(e){
+ const url=`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText(e))}&url=${encodeURIComponent(pageURL())}`;
+ $("actions").innerHTML=`<div class="acts">
+  <a class="xbtn" href="${url}" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8zm-1.1 18h1.7L6.3 3.9H4.5z"/></svg>Xにポスト</a>
+  <button id="imgBtn">画像を保存</button>
+  <button class="wide" id="copyBtn">結果テキストをコピー</button></div>`;
+ $("imgBtn").onclick=()=>saveImage(e);
+ $("copyBtn").onclick=async()=>{try{await navigator.clipboard.writeText(shareText(e)+"\n"+pageURL());toast("コピーしました")}catch(err){toast("コピーできませんでした")}};
+}
+
+function fortune(){
+ const m=+bm.value,d=+bd.value;
+ if(!m||!d){toast("誕生日を選んでください");return}
+ LS.set("birth",{m,d});
+ const e=draw(m,d,dk);current=e;
+ const isNew=!dex[e.number];
+ dex[e.number]=dex[e.number]||dk;days[dk]=e.number;LS.set("dex",dex);LS.set("days",days);
+ const go=$("go");go.disabled=true;
+ $("actions").innerHTML="";
+ $("stage").innerHTML=`<div class="react"><div class="flask"></div>反応中…</div>`;
+ const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+ setTimeout(()=>{
+  if(e.r!=="n"&&!reduce){const f=document.createElement("div");f.className="flash";
+   f.style.background=e.r==="s"?"radial-gradient(circle,#fff,#ff8fe0aa 40%,#5cb8ff55 70%,transparent)":"radial-gradient(circle,#fff8d8,#ffd34d88 50%,transparent)";
+   document.body.appendChild(f);setTimeout(()=>f.remove(),1100)}
+  $("stage").innerHTML=cardHTML(e,dk.replace(/-/g,"."),true);
+  renderActions(e);renderDex(e.number);go.disabled=false;go.textContent="今日の結果をもう一度見る";
+  if(isNew)toast(e.r==="s"?"スーパーレア元素を図鑑に登録！":e.r==="r"?"レア元素を図鑑に登録！":"新しい元素を図鑑に登録！");
+  $("stage").scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
+ },reduce?0:900);
+}
+$("go").addEventListener("click",fortune);
+
+// ================= 図鑑 =================
+function pos(n){
+ if(n===1)return[1,1];if(n===2)return[1,18];
+ if(n<=10)return[2,n<=4?n-2:n+8];if(n<=18)return[3,n<=12?n-10:n];
+ if(n<=36)return[4,n-18];if(n<=54)return[5,n-36];
+ if(n>=57&&n<=71)return[9,n-54];if(n>=89&&n<=103)return[10,n-86];
+ if(n<=56)return[6,n-54];if(n<=86)return[6,n-68];
+ if(n<=88)return[7,n-86];return[7,n-100];
+}
+function renderDex(todayNum){
+ let html="";
+ for(const e of ELEMENTS){const [r,c]=pos(e.number),got=dex[e.number];
+  html+=`<button class="el ${got?"got "+e.r:""} ${e.number===todayNum?"today":""}" style="grid-row:${r};grid-column:${c};--c:${e.color}" ${got?`data-n="${e.number}" aria-label="${esc(e.name)}"`:`aria-label="未発見の元素 ${e.number}番" disabled`}>${got?esc(e.symbol):""}</button>`}
+ html+=`<div class="el gap" style="grid-row:6;grid-column:3">La-</div><div class="el gap" style="grid-row:7;grid-column:3">Ac-</div><div class="spacer" style="grid-row:8"></div>`;
+ $("pt").innerHTML=html;
+ const got=ELEMENTS.filter(e=>dex[e.number]);
+ $("zkCount").textContent=`${got.length} / 118`;$("zkBar").style.width=(got.length/118*100)+"%";
+ $("stDraw").textContent=Object.keys(days).length;
+ $("stR").textContent=got.filter(e=>e.r==="r").length;$("stS").textContent=got.filter(e=>e.r==="s").length;
+}
+$("pt").addEventListener("click",ev=>{const b=ev.target.closest(".el.got");if(!b)return;
+ const e=ELEMENTS[+b.dataset.n-1];
+ openDlg(cardHTML(e,"初取得 "+dex[e.number].replace(/-/g,"."),true))});
+
+const dlg=$("dlg");
+function openDlg(html){$("dlgBody").innerHTML=html;if(dlg.showModal)dlg.showModal();else dlg.setAttribute("open","")}
+$("dlgClose").onclick=()=>dlg.close?dlg.close():dlg.removeAttribute("open");
+dlg.addEventListener("click",ev=>{if(ev.target===dlg)dlg.close()});
+
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2200)}
+
+// ================= 画像化 =================
+function wrap(ctx,text,x,y,maxW,lh,maxLines){
+ let line="",lines=[];
+ for(const ch of text){if(ctx.measureText(line+ch).width>maxW&&line){lines.push(line);line=ch}else line+=ch}
+ if(line)lines.push(line);
+ if(maxLines&&lines.length>maxLines){lines=lines.slice(0,maxLines);lines[maxLines-1]=lines[maxLines-1].slice(0,-1)+"…"}
+ lines.forEach((l,i)=>ctx.fillText(l,x,y+i*lh));return y+lines.length*lh;
+}
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
+async function saveImage(e){
+ try{await document.fonts.ready}catch(err){}
+ const W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");
+ const JP='"Zen Kaku Gothic New",sans-serif',EN='Outfit,sans-serif';
+ g.fillStyle="#070b17";g.fillRect(0,0,W,H);
+ let grd=g.createRadialGradient(W/2,0,50,W/2,0,900);grd.addColorStop(0,e.color+"55");grd.addColorStop(1,"#070b1700");g.fillStyle=grd;g.fillRect(0,0,W,H);
+ g.strokeStyle="#ffffff0a";g.lineWidth=1;for(let i=0;i<W;i+=40){g.beginPath();g.moveTo(i,0);g.lineTo(i,H);g.stroke()}for(let i=0;i<H;i+=40){g.beginPath();g.moveTo(0,i);g.lineTo(W,i);g.stroke()}
+ // 枠
+ if(e.r==="s"){const lg=g.createLinearGradient(0,0,W,H);["#ff5fa2","#ffcf5c","#5cffc8","#5cb8ff","#c77dff"].forEach((c,i)=>lg.addColorStop(i/4,c));g.strokeStyle=lg;g.lineWidth=8}
+ else{g.strokeStyle=e.r==="r"?"#ffd34d":e.color+"aa";g.lineWidth=e.r==="r"?6:4}
+ rr(g,40,40,W-80,H-80,40);g.stroke();
+ g.fillStyle="#8d9abb";g.font=`600 40px ${EN}`;g.textAlign="left";g.fillText("No."+e.number,90,120);
+ g.textAlign="right";g.fillStyle=e.r==="s"?"#ff9de2":e.r==="r"?"#ffd34d":"#8d9abb";g.font=`800 36px ${EN}`;g.fillText(RAR[e.r].label,W-90,120);
+ // 記号
+ g.textAlign="center";g.fillStyle="#fff";g.font=`800 300px ${EN}`;
+ g.shadowColor=e.color;for(const b of [80,40,16]){g.shadowBlur=b;g.fillText(e.symbol,W/2,420)}g.shadowBlur=0;
+ g.font=`900 64px ${JP}`;g.fillText(e.name,W/2,520);
+ g.fillStyle="#8d9abb";g.font=`400 30px ${JP}`;g.fillText(`原子番号 ${e.number}　原子量 ${e.mass}　${e.category}`,W/2,575);
+ g.textAlign="left";g.fillStyle=e.color;g.font=`700 28px ${JP}`;g.fillText("今日のあなた",90,650);
+ g.fillStyle="#e9eefb";g.font=`400 34px ${JP}`;
+ let y=wrap(g,e.personality+"。",90,700,W-180,50,3);
+ y=wrap(g,e.advice+"。",90,y+14,W-180,50,4);
+ g.fillStyle="#ffffff0d";rr(g,80,y+10,W-160,170,24);g.fill();
+ g.fillStyle=e.color;g.font=`700 26px ${JP}`;g.fillText("元素の豆知識",110,y+56);
+ g.fillStyle="#cfd6ea";g.font=`400 29px ${JP}`;wrap(g,e.trivia,110,y+100,W-220,42,2);
+ const ly=H-250;
+ g.fillStyle="#ffffff0d";rr(g,80,ly,(W-180)/2,120,24);g.fill();rr(g,100+(W-180)/2,ly,(W-180)/2,120,24);g.fill();
+ g.fillStyle="#8d9abb";g.font=`400 24px ${JP}`;g.fillText("ラッキーカラー",110,ly+44);g.fillText("ラッキーアイテム",130+(W-180)/2,ly+44);
+ g.fillStyle=e.color;g.beginPath();g.arc(128,ly+86,14,0,7);g.fill();
+ g.fillStyle="#fff";g.font=`700 34px ${JP}`;g.fillText(e.luckyColor,154,ly+98);g.fillText(e.luckyItem,130+(W-180)/2,ly+98);
+ g.fillStyle="#8d9abb";g.font=`600 28px ${EN}`;g.fillText("#元素占い",90,H-80);g.textAlign="right";g.fillText(dk.replace(/-/g,"."),W-90,H-80);
+ const data=cv.toDataURL("image/png");
+ try{const a=document.createElement("a");a.href=data;a.download=`genso-${e.symbol}-${dk}.png`;document.body.appendChild(a);a.click();a.remove()}catch(err){}
+ openDlg(`<div class="imgout"><img src="${data}" alt="${esc(e.name)}の結果カード画像"><p>保存されない場合は、画像を長押し（右クリック）して保存してください</p></div>`);
+}
+
+// 起動時：今日すでに占っていれば結果を表示
+renderDex(days[dk]);
+if(saved&&days[dk]){const e=ELEMENTS[days[dk]-1];current=e;$("stage").innerHTML=cardHTML(e,dk.replace(/-/g,"."),false);renderActions(e);$("go").textContent="今日の結果をもう一度見る"}
+}
+</script>
+</body>
+</html>
